@@ -2982,7 +2982,17 @@
                         <xsl:copy-of select="$v_message-success"/>
                     </xsl:message>
                 </xsl:when>-->
-                <!-- match based on IDs from authority files: the list is currently hard coded -->
+                <!-- match based on IDs from authority files: the sequence is currently hard coded -->
+                <xsl:when test="$v_biblStruct/descendant::tei:idno[@type = $p_local-authority] = $p_bibliography/descendant::tei:biblStruct/descendant::tei:idno[@type = $p_local-authority]">
+                    <xsl:copy-of
+                        select="$p_bibliography/descendant-or-self::tei:biblStruct[descendant::tei:idno[@type = $p_local-authority] = $v_biblStruct/descendant::tei:idno[@type = $p_local-authority]][1]"/>
+                    <xsl:message>
+                        <xsl:text>Found a match based on ID in local authority file</xsl:text>
+                    </xsl:message>
+                    <xsl:message>
+                        <xsl:copy-of select="$v_message-success"/>
+                    </xsl:message>
+                </xsl:when>
                 <xsl:when test="$v_biblStruct/descendant::tei:idno[@type = $p_acronym-wikidata] = $p_bibliography/descendant::tei:biblStruct/descendant::tei:idno[@type = $p_acronym-wikidata]">
                     <xsl:copy-of
                         select="$p_bibliography/descendant-or-self::tei:biblStruct[descendant::tei:idno[@type = $p_acronym-wikidata] = $v_biblStruct/descendant::tei:idno[@type = $p_acronym-wikidata]][1]"/>
@@ -4281,6 +4291,13 @@
             <xsl:variable name="v_authority" select="substring-before($v_ref, ':')"/>
             <xsl:variable name="v_id" select="substring-after($v_ref, ':')"/>
             <xsl:choose>
+                 <!-- account for the design of our local URIs -->
+                <xsl:when test="$v_authority = $p_local-authority">
+                    <idno type="{$v_authority}">
+                        <xsl:value-of select="substring-after($v_id, ':')"/>
+                    </idno>
+                </xsl:when>
+                <!-- external IDs -->
                 <xsl:when test="$v_authority = ($p_acronym-wikidata, $p_acronym-viaf, $p_acronym-geonames)">
                     <idno type="{$v_authority}">
                         <xsl:value-of select="$v_id"/>
@@ -4289,12 +4306,6 @@
                 <xsl:when test="$v_authority = 'oclc'">
                     <idno type="OCLC">
                         <xsl:value-of select="$v_id"/>
-                    </idno>
-                </xsl:when>
-                <!-- account for the design of our local URIs -->
-                <xsl:when test="$v_authority = $p_local-authority">
-                    <idno type="{$v_authority}">
-                        <xsl:value-of select="substring-after($v_id, ':')"/>
                     </idno>
                 </xsl:when>
             </xsl:choose>
