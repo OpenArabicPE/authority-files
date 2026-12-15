@@ -122,6 +122,11 @@
         <!--        <xsl:if test="$p_entity-name/@ref or $p_entity-name != ''">-->
         <!-- this is a rather ridiculous hack, but I don't need change IDs in the context of this function -->
         <xsl:variable name="v_id-change" select="'a1'"/>
+        <xsl:if test="($p_verbose = true()) or ($p_debug = true())">
+            <xsl:message>
+                <xsl:text>START oape:get-entity-from-authority-file()</xsl:text>
+            </xsl:message>
+        </xsl:if>
         <!-- establish the entity type -->
         <xsl:variable name="v_entity-type">
             <xsl:choose>
@@ -493,6 +498,11 @@
             </xsl:otherwise>
         </xsl:choose>
         <!--        </xsl:if>-->
+        <xsl:if test="($p_verbose = true()) or ($p_debug = true())">
+            <xsl:message>
+                <xsl:text>END oape:get-entity-from-authority-file()</xsl:text>
+            </xsl:message>
+        </xsl:if>
     </xsl:function>
     <!-- query a local TEI bibliography for titles, editors, locations, IDs etc. -->
     <xsl:function name="oape:query-bibliography">
@@ -627,7 +637,8 @@
                     </xsl:when>
                     <!-- ref on title -->
                     <xsl:when test="$p_bibl/descendant::tei:title[matches(@ref, concat($p_acronym-wikidata, ':Q\d+'))]">
-                        <xsl:value-of select="replace($p_bibl/descendant::tei:title[matches(@ref, concat($p_acronym-wikidata, ':Q\d+'))][1]/@ref, concat('^.*', $p_acronym-wikidata, ':(Q\d+).*$'), '$1')"/>
+                        <xsl:value-of
+                            select="replace($p_bibl/descendant::tei:title[matches(@ref, concat($p_acronym-wikidata, ':Q\d+'))][1]/@ref, concat('^.*', $p_acronym-wikidata, ':(Q\d+).*$'), '$1')"/>
                     </xsl:when>
                     <xsl:otherwise>
                         <xsl:value-of select="'NA'"/>
@@ -742,7 +753,7 @@
                         <xsl:value-of select="current-grouping-key()"/>
                     </xsl:element>
                 </xsl:for-each-group>
-               <!-- <xsl:for-each-group group-by="." select="$v_monogr/tei:textLang/@mainLang">
+                <!-- <xsl:for-each-group group-by="." select="$v_monogr/tei:textLang/@mainLang">
                     <xsl:element name="lang">
                         <xsl:value-of select="current-grouping-key()"/>
                     </xsl:element>
@@ -1805,7 +1816,8 @@
             <xsl:otherwise>
                 <xsl:if test="$p_verbose = true()">
                     <xsl:message>
-                        <xsl:text>date: no machine-readible onset found </xsl:text><xsl:copy-of select="$p_date"/>
+                        <xsl:text>date: no machine-readible onset found </xsl:text>
+                        <xsl:copy-of select="$p_date"/>
                     </xsl:message>
                 </xsl:if>
             </xsl:otherwise>
@@ -2738,6 +2750,13 @@
         <xsl:param as="xs:string" name="p_local-authority"/>
         <!-- the authority file -->
         <xsl:param name="p_bibliography"/>
+        <xsl:if test="($p_verbose = true()) or ($p_debug = true())">
+            <xsl:message>
+                <xsl:text>START oape:link-title-to-authority-file()</xsl:text>
+            </xsl:message>
+        </xsl:if>
+        <!-- legitimate difference between years of publication -->
+        <xsl:variable name="v_margin" select="2"/>
         <!-- establish who was responsible for the mark-up -->
         <xsl:variable name="v_resp">
             <xsl:call-template name="t_resp">
@@ -2819,8 +2838,11 @@
             </xsl:message>
         </xsl:if>
         <xsl:variable name="v_title-string" select="normalize-space($v_title)"/>
-        <!-- legitimate difference between years of publication -->
-        <xsl:variable name="v_margin" select="2"/>
+        <xsl:message>
+            <xsl:text>Trying to link "</xsl:text>
+            <xsl:value-of select="$v_title-string"/>
+            <xsl:text>" to the authority file</xsl:text>
+        </xsl:message>
         <!-- select a year, the reference to be linked was made in -->
         <!-- somehow this does not return the correct dates -->
         <xsl:variable name="v_year-publication">
@@ -2850,16 +2872,12 @@
         <!-- NOTE: when the input links to an entity NOT FOUND in the authority, this link should probably be retained -->
         <!-- step 2: filter by publication date  -->
         <xsl:variable name="v_corresponding-bibls">
-            <xsl:message>
-                <xsl:text>Trying to find "</xsl:text>
-                <xsl:value-of select="$v_title-string"/>
-                <xsl:text>" in the authority file</xsl:text>
-            </xsl:message>
-            <xsl:variable name="v_corresponding-bibls">
+            <xsl:variable name="v_corresponding-bibls_temp">
                 <!-- 1: check if we can match based on any ID -->
                 <xsl:variable name="v_bibl" select="oape:get-entity-from-authority-file($v_biblStruct/descendant-or-self::tei:biblStruct, $p_local-authority, $p_bibliography)"/>
                 <!-- 2: get matches based on title -->
                 <xsl:variable name="v_title" select="oape:get-entity-from-authority-file($v_title/descendant-or-self::tei:title, $p_local-authority, $p_bibliography)"/>
+                <!-- in both case the output is a biblStruct node or 'NA' -->
                 <xsl:choose>
                     <xsl:when test="$v_bibl != 'NA'">
                         <xsl:copy-of select="$v_bibl"/>
@@ -2870,11 +2888,12 @@
                 </xsl:choose>
             </xsl:variable>
             <xsl:variable name="v_bibls-compiled">
-                <xsl:for-each select="$v_corresponding-bibls/descendant-or-self::tei:biblStruct">
+                <xsl:for-each select="$v_corresponding-bibls_temp/descendant-or-self::tei:biblStruct">
                     <!-- this line causes trouble if the input uses a private URI scheme in @next and @prev as my authority files do -->
                     <xsl:copy-of select="oape:compile-next-prev(.)"/>
                 </xsl:for-each>
             </xsl:variable>
+            <!-- now check whether the possible hits can be considered correct with a certain confidence -->
             <xsl:for-each select="$v_bibls-compiled/descendant-or-self::tei:biblStruct">
                 <xsl:variable name="v_corresponding-bibl-year" select="oape:date-year-only(oape:query-biblstruct(., 'date', '', '', ''))"/>
                 <xsl:choose>
@@ -2907,7 +2926,7 @@
                 </xsl:choose>
             </xsl:for-each>
         </xsl:variable>
-         <!-- some messages for providing feedback to the user -->
+        <!-- some messages for providing feedback to the user -->
         <xsl:variable name="v_message-success">
             <xsl:value-of select="$v_string-pipe"/>
             <xsl:text>SUCCESS</xsl:text>
@@ -2946,7 +2965,7 @@
             <xsl:choose>
                 <!-- match based on IDs -->
                 <!-- The XPath is wrong. we look for IDs of matching types and values -->
-               <!-- <xsl:when test="$p_bibliography/descendant::tei:biblStruct[descendant::tei:idno[text() = $v_biblStruct/descendant::tei:idno[@type = ]/text()]]">
+                <!-- <xsl:when test="$p_bibliography/descendant::tei:biblStruct[descendant::tei:idno[text() = $v_biblStruct/descendant::tei:idno[@type = ]/text()]]">
                     <xsl:message>
                         <xsl:text>Found a match based on IDs</xsl:text>
                     </xsl:message>
@@ -3026,7 +3045,7 @@
                         <xsl:text>"</xsl:text>
                     </xsl:message>
                     <!-- depending on how much information is available in v_biblStruct, we must look for further match criteria even if there is only a single corresponding bibl in the authority file -->
-                    <xsl:if test="$p_verbose = true()">
+                    <xsl:if test="($p_verbose = true()) or ($p_debug = true())">
                         <xsl:message>
                             <xsl:text>Trying to match further search criteria.</xsl:text>
                         </xsl:message>
@@ -3062,7 +3081,7 @@
                                 />
                             </xsl:when>
                             <xsl:otherwise>
-                                <xsl:if test="$p_verbose">
+                                <xsl:if test="$p_debug = true()">
                                     <xsl:message>
                                         <xsl:text>The reference has no machine-actionable information on editors</xsl:text>
                                     </xsl:message>
@@ -3188,7 +3207,12 @@
                             </xsl:message>
                         </xsl:when>
                         <!-- date: onset, terminus, range -->
-                        <!--<xsl:when test="count($v_corresponding-bibls/descendant-or-self::tei:biblStruct[oape:date-year-only(oape:query-biblstruct(., 'date', '', '', '')) &lt;= $p_year]) = 1"><xsl:message><xsl:text>Found a single match based on publication date.</xsl:text></xsl:message><xsl:copy-of select="$v_corresponding-bibls/descendant-or-self::tei:biblStruct[oape:date-year-only(oape:query-biblstruct(., 'date', '', '', '')) &lt;= $p_year]"/></xsl:when>-->
+                        <!--<xsl:when test="count($v_corresponding-bibls/descendant-or-self::tei:biblStruct[oape:date-year-only(oape:query-biblstruct(., 'date', '', '', '')) &lt;= $p_year]) = 1">
+                            <xsl:message>
+                                <xsl:text>Found a single match based on publication date.</xsl:text>
+                            </xsl:message>
+                            <xsl:copy-of select="$v_corresponding-bibls/descendant-or-self::tei:biblStruct[oape:date-year-only(oape:query-biblstruct(., 'date', '', '', '')) &lt;= $p_year]"/>
+                        </xsl:when>-->
                         <!-- single match based on @ref -->
                         <xsl:when test="count($v_corresponding-bibls/descendant-or-self::tei:biblStruct) = 1 and $v_title/descendant-or-self::tei:title/@ref">
                             <xsl:if test="$p_verbose = true()">
@@ -3377,6 +3401,11 @@
                 <xsl:copy-of select="$v_title"/>
             </xsl:otherwise>
         </xsl:choose>
+        <xsl:if test="($p_verbose = true()) or ($p_debug = true())">
+            <xsl:message>
+                <xsl:text>END oape:link-title-to-authority-file()</xsl:text>
+            </xsl:message>
+        </xsl:if>
     </xsl:function>
     <!-- copy from authority file should not include @xml:id and @change -->
     <xsl:template match="node() | @*" mode="m_copy-from-authority-file">
