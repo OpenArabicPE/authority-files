@@ -12,11 +12,14 @@ echo "Link tei:title to authority file for all TEI/XML files in an input folder"
 # prompt for input folder
 read -p "Please enter path to folder with TEI/XML files: " -r input_dir
 # prompt for parameters
-read -p "Do you want to see verbose messages of the linking process? (y)Yes/(n)No:- " choice_debug
-if [$"choice_debug" = "y"]; then
-  p_debug=true
-elif [$"choice_debug" = "y"]; then
-  p_debug=false
+read -p "Do you want to see verbose messages of the linking process? (y)Yes/(n)No: " choice_verbose
+if [ "$choice_verbose" = "y" ]; then
+  echo "You will get verbose logging"
+  p_verbose="true"
+elif [ "$choice_verbose" = "n" ];then
+  p_verbose="false"
+else
+  echo "The input needs to be either 'n' or 'y'"
 fi
 # set output relative to input
 output_dir="$input_dir/_output/title_linked"
@@ -24,16 +27,16 @@ output_dir="$input_dir/_output/title_linked"
 #cd $root_dir # change into root directory
 for file in $input_dir/*.TEIP5.xml # iterate over all files in the input directory
 do
-    filename=$(basename $file)
-    echo "Applying XSLT to $filename"
-    saxon -s:"$file" -xsl:$xslt_file \
-      -o:"$output_dir/$filename" \
-      -warnings:"silent" \
-      p_verbose=true \
-      p_debug=false \
-      p_stand-alone=true \
-      p_local-authority='oape'\
-      p_ignore-existing-refs=false \
-      p_link-matches-based-on-title-only=false
-    echo "~~~~~~"
+  filename=$(basename $file)
+  echo "Applying XSLT to $filename"
+  saxon -s:"$file" -xsl:$xslt_file \
+    -o:"$output_dir/$filename" \
+    -warnings:"silent" \
+    p_verbose=$p_verbose \
+    p_debug=false \
+    p_stand-alone=true \
+    p_local-authority='oape'\
+    p_ignore-existing-refs=false \
+    p_link-matches-based-on-title-only=false
+  echo "~~~~~~"
 done
