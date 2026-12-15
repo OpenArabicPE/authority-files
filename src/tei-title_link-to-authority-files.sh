@@ -1,0 +1,39 @@
+#!/bin/bash
+# change into the script directory
+current_dir=$(dirname "${BASH_SOURCE[0]}")
+cd $current_dir && pwd
+# set a root directory for the repository, relative to this script
+root_dir="$current_dir/.."
+xsl_dir="$root_dir/xslt"
+# path to XSLT stylesheet relativ to this script
+xslt_file="$xsl_dir/tei-title_link-to-authority-files.xsl"
+# set input directory
+echo "Link tei:title to authority file for all TEI/XML files in an input folder"
+# prompt for input folder
+read -p "Please enter path to folder with TEI/XML files: " -r input_dir
+# prompt for parameters
+read -p "Do you want to see verbose messages of the linking process? (y)Yes/(n)No:- " choice_debug
+if [$"choice_debug" = "y"]; then
+  p_debug=true
+elif [$"choice_debug" = "y"]; then
+  p_debug=false
+fi
+# set output relative to input
+output_dir="$input_dir/_output/title_linked"
+
+#cd $root_dir # change into root directory
+for file in $input_dir/*.TEIP5.xml # iterate over all files in the input directory
+do
+    filename=$(basename $file)
+    echo "Applying XSLT to $filename"
+    saxon -s:"$file" -xsl:$xslt_file \
+      -o:"$output_dir/$filename" \
+      -warnings:"silent" \
+      p_verbose=true \
+      p_debug=false \
+      p_stand-alone=true \
+      p_local-authority='oape'\
+      p_ignore-existing-refs=false \
+      p_link-matches-based-on-title-only=false
+    echo "~~~~~~"
+done
