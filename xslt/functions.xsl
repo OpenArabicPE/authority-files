@@ -2883,8 +2883,8 @@
                         2. the reference to be linked CANNOT have been published BEFORE the source in the authority file
                     -->
                     <xsl:when
-                        test="($v_corresponding-bibl-year != 'NA' and $v_year-publication != 'NA') and ($v_year-publication lt $v_corresponding-bibl-year) and (floor($v_year-publication - $v_corresponding-bibl-year) &gt; $v_margin)">
-                        <xsl:message>
+                        test="($v_corresponding-bibl-year != 'NA' and $v_year-publication != 'NA') and ($v_year-publication &lt; $v_corresponding-bibl-year) and (floor($v_corresponding-bibl-year - $v_year-publication) &gt; $v_margin)">
+                        <xsl:message terminate="no">
                             <xsl:value-of select="$v_string-pipe"/>
                             <xsl:text>WARNING</xsl:text>
                             <xsl:value-of select="concat($v_string-pipe, $v_title-string, $v_string-pipe, $v_url-source, $v_string-pipe)"/>
