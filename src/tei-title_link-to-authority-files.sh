@@ -37,6 +37,7 @@ do
     p_stand-alone=true \
     p_local-authority='oape'\
     p_ignore-existing-refs=false \
-    p_link-matches-based-on-title-only=false
+    p_link-matches-based-on-title-only=false \
+    2> >(tee -a "$output_dir/link_messages.txt" >&2)
   echo "~~~~~~"
 done
