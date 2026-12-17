@@ -2942,12 +2942,12 @@
             <xsl:text>linked</xsl:text>
             <xsl:value-of select="$v_string-pipe"/>
         </xsl:variable>
-        <xsl:variable name="v_message-warning">
+        <xsl:variable name="v_message-multiple-results">
             <xsl:value-of select="$v_string-pipe"/>
-            <xsl:text>WARNING</xsl:text>
+            <xsl:text>FAILURE</xsl:text>
             <xsl:value-of select="concat($v_string-pipe, $v_title-string, $v_string-pipe, $v_url-source, $v_string-pipe)"/>
             <xsl:value-of select="count($v_corresponding-bibls/descendant-or-self::tei:biblStruct)"/>
-            <xsl:text>ambiguous matches</xsl:text>
+            <xsl:text> ambiguous matches</xsl:text>
             <xsl:value-of select="$v_string-pipe"/>
         </xsl:variable>
         <xsl:variable name="v_message-failure">
@@ -2957,6 +2957,7 @@
             <xsl:text>not found</xsl:text>
             <xsl:value-of select="$v_string-pipe"/>
             <xsl:if test="$p_verbose = true()">
+                <xsl:value-of select="$v_new-line"/>
                 <xsl:text> Add </xsl:text>
                 <xsl:choose>
                     <xsl:when test="$v_biblStruct != 'NA'">
@@ -2966,7 +2967,6 @@
                         <xsl:apply-templates mode="m_copy-from-source" select="$p_title"/>
                     </xsl:otherwise>
                 </xsl:choose>
-                <xsl:value-of select="$v_string-pipe"/>
             </xsl:if>
         </xsl:variable>
         <xsl:variable name="v_corresponding-bibl">
@@ -3265,7 +3265,7 @@
                                     </xsl:when>
                                     <xsl:when test="$p_link-matches-based-on-title-only = false()">
                                         <xsl:value-of select="$v_string-pipe"/>
-                                        <xsl:text>WARNING</xsl:text>
+                                        <xsl:text>FAILURE</xsl:text>
                                         <xsl:value-of select="concat($v_string-pipe, $v_title-string, $v_string-pipe, $v_url-source, $v_string-pipe)"/>
                                         <xsl:text>Weak match. not linked to the authority file.</xsl:text>
                                         <xsl:value-of select="$v_string-pipe"/>
@@ -3295,7 +3295,7 @@
                                 <xsl:text>)</xsl:text>
                             </xsl:message>
                             <xsl:message>
-                                <xsl:copy-of select="$v_message-warning"/>
+                                <xsl:copy-of select="$v_message-multiple-results"/>
                             </xsl:message>
                             <xsl:value-of select="'NA'"/>
                         </xsl:when>
@@ -3339,7 +3339,7 @@
                                 </xsl:message>
                             </xsl:if>
                             <xsl:message>
-                                <xsl:copy-of select="$v_message-warning"/>
+                                <xsl:copy-of select="$v_message-multiple-results"/>
                             </xsl:message>
                             <xsl:value-of select="'NA'"/>
                             <!-- quick debugging -->
