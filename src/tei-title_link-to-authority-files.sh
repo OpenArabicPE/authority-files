@@ -21,6 +21,15 @@ elif [ "$choice_verbose" = "n" ];then
 else
   echo "The input needs to be either 'n' or 'y'"
 fi
+read -p "Do you want to see periodicals based on their title only? (y)Yes/(n)No: " choice_title
+if [ "$choice_title" = "y" ]; then
+  echo "You will get verbose logging"
+  p_title="true"
+elif [ "$choice_title" = "n" ];then
+  p_title="false"
+else
+  echo "The input needs to be either 'n' or 'y'"
+fi
 # set output relative to input
 output_dir="$input_dir/_output/title_linked"
 
@@ -37,7 +46,7 @@ do
     p_stand-alone=true \
     p_local-authority='oape'\
     p_ignore-existing-refs=false \
-    p_link-matches-based-on-title-only=false \
+    p_link-matches-based-on-title-only=$p_title \
     2> >(tee -a "$output_dir/link_messages.txt" >&2)
   echo "~~~~~~"
 done
